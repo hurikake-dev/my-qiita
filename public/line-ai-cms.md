@@ -43,28 +43,28 @@ LINEでのやり取りは、次のようになります。実際に使ってみ�
 
 文章を送ると、アイデアとして登録するかを聞かれます。
 
-<img width="320" alt="LINEで文章を送ると、記事のアイデアとして登録するかを確認される画面" src="IMAGE_URL_STEP1">
+<img width="320" alt="LINEで文章を送ると、記事のアイデアとして登録するかを確認される画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/d5c52229-e8bc-41ba-8ab9-2d0067cd5e46.jpeg">
 
 ## 2. 体験や手元の記録を答える
 
 登録すると、続けて体験や手元の記録を聞かれます。
 答えると、骨子の作成が始まります。
 
-<img width="320" alt="アイデアの登録後に体験や記録を聞かれ、答えると骨子の作成が始まる画面" src="IMAGE_URL_STEP2">
+<img width="320" alt="アイデアの登録後に体験や記録を聞かれ、答えると骨子の作成が始まる画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/c4ecafdd-7fee-4eb0-85e9-abf953225395.jpeg">
 
 ## 3. 骨子が届く
 
 数分で骨子が届きます。
 切り口、タイトル案、想定読者、アウトラインなどが入っています。
 
-<img width="320" alt="切り口、タイトル案、想定読者、アウトラインが入った骨子が届いた画面" src="IMAGE_URL_STEP3">
+<img width="320" alt="切り口、タイトル案、想定読者、アウトラインが入った骨子が届いた画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/de8f3624-24b1-468f-8ce0-7db87ec2aa76.jpeg">
 
 ## 4. 承認するか、直すかを選ぶ
 
 骨子の下には、ほかの切り口の案と、答えると良くなる質問が付いています。
 ボタンで、承認、修正、切り口の変更を選べます。
 
-<img width="320" alt="骨子の下に、ほかの切り口の案と補足の質問、承認や修正のボタンが並ぶ画面" src="IMAGE_URL_STEP4">
+<img width="320" alt="骨子の下に、ほかの切り口の案と補足の質問、承認や修正のボタンが並ぶ画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/4054fdee-ea2c-4ee3-9878-39099e36e4cb.jpeg">
 
 「承認する」を押したあとは、次のように進みます。
 
