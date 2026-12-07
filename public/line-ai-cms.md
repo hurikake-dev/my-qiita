@@ -7,8 +7,8 @@ tags:
   - MCP
   - 個人開発
 private: true
-updated_at: ''
-id: null
+updated_at: '2026-12-07T17:03:47+09:00'
+id: d11ce3bff64a060a41f1
 organization_url_name: null
 slide: false
 ignorePublish: false
