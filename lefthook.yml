@@ -1,0 +1,14 @@
+# コミット時にステージされた記事だけをチェックする（自動修正はしない）
+pre-commit:
+  parallel: true
+  commands:
+    textlint:
+      glob:
+        - "public/*.md"
+        - "public/**/*.md"
+      run: npx textlint {staged_files}
+    markdownlint:
+      glob:
+        - "public/*.md"
+        - "public/**/*.md"
+      run: npx markdownlint-cli2 {staged_files}

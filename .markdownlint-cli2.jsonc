@@ -1,0 +1,17 @@
+{
+  // Qiita 記事向けの markdownlint 設定
+  "config": {
+    "default": true,
+    // 行の長さ制限なし（日本語の文章では実用的でない）
+    "MD013": false,
+    // 同名見出しは兄弟要素の間だけ禁止
+    "MD024": { "siblings_only": true },
+    // title は frontmatter にあり、本文で # (h1) を複数使う記事も多い
+    "MD025": false,
+    "MD041": false,
+    // <details> や <img width> など HTML を許可
+    "MD033": false,
+    // コードブロックはフェンス形式に統一
+    "MD046": { "style": "fenced" }
+  }
+}
