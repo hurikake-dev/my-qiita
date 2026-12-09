@@ -7,7 +7,7 @@ tags:
   - MCP
   - 個人開発
 private: true
-updated_at: '2026-12-07T17:03:47+09:00'
+updated_at: '2026-12-07T17:08:29+09:00'
 id: d11ce3bff64a060a41f1
 organization_url_name: null
 slide: false
@@ -170,9 +170,85 @@ LINEはLLMを持っていないので、骨子はサーバー側で生成しま�
 生成のときは、コマンドの実行とWebへのアクセスを止めています。
 書き込める場所も、gitに入らない一時ディレクトリだけにしました。
 
+ワークフローを簡略化すると、次の形です。
+
+```yaml
+permissions: {} # ジョブごとに必要な権限だけを付ける
+
+jobs:
+  generate: # 骨子を書く。届け先の鍵は持たない
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      # 作ってよい状態かを記録から確かめ、指示のファイルを作る（省略）
+      - name: 骨子を書く
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          claude -p \
+            --restricted \
+            --tools "Read,Write,Edit" \
+            --permission-mode dontAsk \
+            --allowedTools "Read(tmp/outline/**)" "Edit(tmp/outline/**)" \
+            < "$RUNNER_TEMP/outline-prompt.md"
+      # 結果をartifactで次のジョブに渡す（省略）
+
+  deliver: # Gatewayに届ける。生成はしない
+    needs: generate
+    if: always() # 生成が失敗しても、失敗したことを届ける
+    permissions:
+      contents: read
+    steps:
+      - name: 結果を届ける
+        env:
+          HOOK_SECRET: ${{ secrets.HOOK_SECRET }}
+        run: node pipeline/cli.ts outline-callback --issue "$ISSUE"
+```
+
 ワークフローは、Issueやリポジトリに書き込みません。
 誰の操作として保存するか、誰に知らせるかは、Gatewayが自分で覚えている依頼の記録から決めます。
 ラベルを手で付けても、依頼の記録がなければ骨子は保存されません。
+
+届けるときは、時刻と本文にHMACで署名します。
+署名の関数はWeb Crypto APIだけで書き、送る側（Node.js）と受ける側（Workers）で同じものを使っています。
+
+```ts
+const MAX_SKEW_MS = 5 * 60 * 1000;
+
+/** 署名と時刻を確かめる。本文を読み解く前に呼ぶ */
+export async function verifyHook(
+  secret: string,
+  input: { timestamp: string | null; signature: string | null; body: string },
+  nowMs: number,
+): Promise<boolean> {
+  if (!secret || !input.timestamp || !input.signature) return false;
+  const sentAt = Number(input.timestamp);
+  if (!Number.isFinite(sentAt) || Math.abs(nowMs - sentAt) > MAX_SKEW_MS) return false;
+  if (!/^[0-9a-f]{64}$/.test(input.signature)) return false;
+  const bytes = Uint8Array.from(input.signature.match(/../g) ?? [], (hex) => parseInt(hex, 16));
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  );
+  return crypto.subtle.verify('HMAC', key, bytes, encoder.encode(`${input.timestamp}.${input.body}`));
+}
+```
+
+Gatewayは、署名が正しくても、依頼の記録がなければ受け取りません。
+記録は1回受け取ったら消すので、同じ結果が2回届いても、保存するのは1回です。
+
+```ts
+if (!signed) return reply(401, 'invalid signature');
+
+const pending = await state.getOutlineRequest(issue);
+if (!pending) return reply(409, 'no pending request for this issue');
+await state.clearOutlineRequest(issue);
+```
 
 実際のLINEで試したところ、答えを送ってから骨子が保存されるまで約1分半でした。
 大半はランナーの起動と依存パッケージのインストールです。
@@ -188,8 +264,15 @@ AIに任せる範囲は、次のように決めました。
 ボタンには、記事の番号と骨子のバージョンを入れています。
 押されたときに骨子が最新のままかを確かめ、古いボタンでは承認しません。
 
-承認のラベルも、きっかけにしか使っていません。
-ラベルは誰でも付けられるので、Issueに承認の記録があるかを確かめてから素案を作ります。
+```ts
+// 「はい」のボタン。記事の番号と骨子のバージョンを入れる
+const yes = { label: 'はい', data: `a=approve-yes&i=${issue}&v=${version}` };
+
+// 押されたとき。骨子が更新されていたら承認しない
+if (record.outlines.at(-1)?.version !== version) {
+  return reply('骨子が更新されています。最新の骨子を確かめてください。');
+}
+```
 
 一次情報を必須にしたのは、AIに体験を創作させないためです。
 聞く内容は決まっているので、この質問にLLMは使っていません。
@@ -230,6 +313,65 @@ LINEで同じ順にすると、約1分半の待ち時間が骨子の前にもう
 
 ボタンの中身は、切り口の一覧にあるidから作ります。
 LLMが書いた文字列は、見せるだけに使い、ボタンには入れません。
+
+# この構成だからこそ困ったこと
+
+データベースを持たず、GitHubのIssueとラベルで状態を管理したことで、いくつか困ったことがありました。
+
+## Issueは誰でも書き込める
+
+Issueを記録の置き場にすると、コメントを書ける人なら誰でも「記録」を書けてしまいます。
+
+記事コアが書く記録は、先頭に目印のHTMLコメントを置いたコメントにしています。
+
+```md
+<!-- cms:outline {"version":2,"user":"owner"} -->
+（このあとに、骨子のJSONと、人が読むためのMarkdownが続く）
+```
+
+読むときは、目印だけでなく、書き手も確かめます。
+
+```ts
+for (const comment of comments) {
+  // 登録された利用者か、記事コアのボットが書いたものだけを記録として読む
+  if (!trusted.has(comment.authorLogin.toLowerCase())) continue;
+  // 本文の先頭にある目印だけを読む
+  const marker = decodeMarker(comment.body);
+  if (!marker) continue;
+  // ...
+}
+```
+
+ほかに、次の点にも気をつけました。
+
+- 目印は、本文の先頭にあるものだけを読む。人が書いた文章の途中に同じ形の文字列があっても、記録として扱わない
+- JSONの中の `<` `>` とバッククォートは `\uXXXX` に置き換える。データの中身で、目印やコードブロックが途中で閉じないようにするため
+- 承認の記録は、承認した本人のアカウントか、記事コアのボットが書いたものだけを認める
+
+## ラベルは誰でも付けられる
+
+ワークフローの起動にはラベルを使っています。ただ、ラベルは手でも付けられます。
+ラベルを信用すると、承認を飛ばして素案を作れてしまいます。
+
+そこで、ラベルは起動のきっかけにだけ使っています。
+実際に動いてよいかは、ワークフローが毎回、Issueの記録を読んで確かめます。
+
+付け方にも落とし穴がありました。
+GitHubの仕様で、`GITHUB_TOKEN` で付けたラベルはワークフローを起動しません。
+そのため、GatewayからはGitHub Appのトークンでラベルを付けています。
+
+## KVでは二度押しを防ぎきれない
+
+実際に使っていて、「はい」のボタンが2回処理され、承認の記録が0.4秒差で2つ書かれたことがありました。
+
+対策として、処理の前にKVへ印を付け、すでに印があれば承認を書かないようにしました。
+ただ、KVは「読んでから書く」を一度に行えません。ほぼ同時の2回は、これでも防げないことがあります。
+
+そこで、防ぐことよりも、2回書かれても困らないことを優先しました。
+承認の記録が2つあっても承認は1回として読み、素案も1つしか作りません。
+
+承認に失敗したときは、印を外します。
+印が残って、押し直しても承認できなくなるのを避けるためです。
 
 # まとめ
 
