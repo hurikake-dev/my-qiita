@@ -1,5 +1,5 @@
 ---
-title: 片手で使える、LINEを使ったCMSを作ってみた
+title: 妻に捧げる、片手で使えるLINE駆動CMS
 tags:
   - LINE
   - CMS
@@ -7,7 +7,7 @@ tags:
   - MCP
   - 個人開発
 private: true
-updated_at: '2026-12-09T10:57:09+09:00'
+updated_at: '2026-12-09T11:08:53+09:00'
 id: d11ce3bff64a060a41f1
 organization_url_name: null
 slide: false
@@ -20,9 +20,9 @@ agreed_posting_campaign_term: false
 きっかけは、産休に入った妻(コンテンツマーケター)が  
 育児に追われながらも"片手でブログが書ける"ように丁度いい仕組みが無いかな..っと思ったことでした。
 
-そこで、LINEをインターフェースにしたCMSを考えてみたので、  
+そこで、LINEをインターフェースにしたCMSを考えてみました。
 
-この記事では、その設計と、作ってみてわかったLINEならではの制約をまとめます。
+この記事では、その設計と、作ってみてわかったLINEならではの制約などをまとめます。
 
 # 作ったもの
 
@@ -39,32 +39,32 @@ agreed_posting_campaign_term: false
 
 LINEでのやり取りは、次のようになります。実際に使ってみたときの画面です。
 
-## 1. 書きたいことを送る
+## 書きたいことを送る
 
 文章を送ると、アイデアとして登録するかを聞かれます。
 
-<img width="320" alt="LINEで文章を送ると、記事のアイデアとして登録するかを確認される画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/d5c52229-e8bc-41ba-8ab9-2d0067cd5e46.jpeg">
+<img width="320" alt="LINEで文章を送ると、記事のアイデアとして登録するかを確認される画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/f76ffbbc-ee7a-46f2-9ff2-51ec8ed88e29.jpeg">
 
-## 2. 体験や手元の記録を答える
+## 体験や手元の記録を答える
 
 登録すると、続けて体験や手元の記録を聞かれます。
 答えると、骨子の作成が始まります。
 
-<img width="320" alt="アイデアの登録後に体験や記録を聞かれ、答えると骨子の作成が始まる画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/c4ecafdd-7fee-4eb0-85e9-abf953225395.jpeg">
+<img width="320" alt="アイデアの登録後に体験や記録を聞かれ、答えると骨子の作成が始まる画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/f3c7c4d7-a608-4f31-b62d-5c451281ea34.jpeg">
 
-## 3. 骨子が届く
+## 骨子が届く
 
 数分で骨子が届きます。
 切り口、タイトル案、想定読者、アウトラインなどが入っています。
 
-<img width="320" alt="切り口、タイトル案、想定読者、アウトラインが入った骨子が届いた画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/de8f3624-24b1-468f-8ce0-7db87ec2aa76.jpeg">
+<img width="320" alt="切り口、タイトル案、想定読者、アウトラインが入った骨子が届いた画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/0e126cfe-2d3e-4da9-a98e-2bb424e57d83.jpeg">
 
-## 4. 承認するか、直すかを選ぶ
+## 承認するか、直すかを選ぶ
 
 骨子の下には、ほかの切り口の案と、答えると良くなる質問が付いています。
 ボタンで、承認、修正、切り口の変更を選べます。
 
-<img width="320" alt="骨子の下に、ほかの切り口の案と補足の質問、承認や修正のボタンが並ぶ画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/4054fdee-ea2c-4ee3-9878-39099e36e4cb.jpeg">
+<img width="320" alt="骨子の下に、ほかの切り口の案と補足の質問、承認や修正のボタンが並ぶ画面" src="https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/395295/c1a35c14-9911-4ae8-901b-72bf7e7eea6a.jpeg">
 
 「承認する」を押したあとは、次のように進みます。
 
@@ -146,11 +146,11 @@ Issueを見れば人も経緯を追えるので、仕組みが壊れても記録
 
 LINEはLLMを持っていないので、骨子はサーバー側で生成します。
 
-当初の構想では、記事コアからClaudeのAPIを呼ぶ想定でした。
-ただ、従量課金のAPIキーではなく、Claudeの契約（サブスクリプション）の枠で動かしたいという事情がありました。
-調べた範囲では、契約の枠を使えるのはClaude Codeを動かせる場所だけでした。
+生成にはClaude Codeを使っています。
+ただ、Workersの上ではClaude Codeを動かせません。
+素案の作成で、GitHub Actionsの上でClaude Codeを動かす仕組みを先に作っていました。
 
-そこで、骨子の生成はGitHub Actionsに任せました。
+そこで、骨子の生成も同じくGitHub Actionsに任せました。
 
 1. LINEで頼まれると、GatewayがIssueにラベルを付ける
 2. ラベルをきっかけにワークフローが動き、Claude Codeが骨子を書く
@@ -183,8 +183,7 @@ jobs:
     steps:
       # 作ってよい状態かを記録から確かめ、指示のファイルを作る（省略）
       - name: 骨子を書く
-        env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        # Claudeの認証情報をenvで渡す（省略）
         run: |
           claude -p \
             --restricted \
@@ -356,9 +355,11 @@ for (const comment of comments) {
 そこで、ラベルは起動のきっかけにだけ使っています。
 実際に動いてよいかは、ワークフローが毎回、Issueの記録を読んで確かめます。
 
-付け方にも落とし穴がありました。
-GitHubの仕様で、`GITHUB_TOKEN` で付けたラベルはワークフローを起動しません。
-そのため、GatewayからはGitHub Appのトークンでラベルを付けています。
+誰がラベルを付けるかにも注意が要りました。
+LINEの利用者はGitHubのアカウントを持たないので、GatewayはGitHub Appとして書き込みます。
+
+GitHubの仕様では、ワークフローの `GITHUB_TOKEN` で付けたラベルは、別のワークフローを起動しません。
+GitHub Appのトークンで付けたラベルなら起動するので、この構成でもラベルをきっかけにできました。
 
 ## KVでは二度押しを防ぎきれない
 
@@ -375,12 +376,14 @@ GitHubの仕様で、`GITHUB_TOKEN` で付けたラベルはワークフロー�
 
 # まとめ
 
-今回の取り組みをまとめると、次の4点です。
+今回の取り組みをまとめると、次の6点です。
 
 - LINEを入口に、片手で扱えるCMSを考えてみた
 - 管理画面のあるCMSを持たず、GitとIssueとAIの組み合わせで代替した
 - 状態とルールはLINEに持たせない (LINEはあくまでインターフェースの1つという位置付け)
 - AIに任せるのは下書きまでで、承認と公開は人が行う
+- 骨子の生成はGitHub Actionsの上のClaude Codeに任せ、結果は署名つきでGatewayに戻す
+- Issueとラベルを状態の置き場にしたので、書き手の確認と、ラベルを信用しない作りが要る
 
 # あとがき
 
@@ -388,9 +391,8 @@ GitHubの仕様で、`GITHUB_TOKEN` で付けたラベルはワークフロー�
 AIと会話をしながら記事制作をするイメージで、  
 普段から使いやすいチャットとしてLINEをインターフェースに採用してみました。
 
-ただ、いきなり記事が作られるのではなく、
-
- 構成にこだわりのある人(コンテンツマーケターの妻)がこだわれるように、  
+ただ、いきなり記事が作られるわけではありません。  
+構成にこだわりのある人(コンテンツマーケターの妻)がこだわれるように、  
 骨子の段階でPDCAを回し、承認が通ったものに対してページが作られるようなハーネス設計を考えてみました。
 
 なお、これはプライベートでの個人制作で、業務での利用はしていません。
