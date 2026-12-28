@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: increments/qiita-cli/actions/publish@0e8bb5e2e16b11940761db77e52a9b9f041f5976 # v1.13.0
+      - uses: increments/qiita-cli/actions/publish@db5d41428b6b69c65d869c5e695e05c0abc39aed # v1.14.0
         with:
           qiita-token: ${{ secrets.QIITA_TOKEN }}
           root: "."
